@@ -1,0 +1,1 @@
+{"type":"object","required":["seat","phase","hand","hand_sizes","pending_claim","public_history","private_history","action_spec"]}

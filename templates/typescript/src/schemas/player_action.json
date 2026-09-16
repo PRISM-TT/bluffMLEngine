@@ -1,0 +1,1 @@
+{"type":"object","oneOf":[{"required":["type","card_refs","claimed_rank"],"properties":{"type":{"const":"place"}}},{"required":["type"],"properties":{"type":{"enum":["accept","challenge"]}}}]}
