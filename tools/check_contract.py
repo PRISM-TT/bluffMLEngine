@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Verify recorded vendored hashes for the Python starter contract."""
-
+"""Verify committed Python and TypeScript contract bytes against provenance."""
 from __future__ import annotations
-
 import hashlib
 import json
 from pathlib import Path
@@ -14,14 +12,21 @@ def digest(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main() -> None:
-    vendor = json.loads((ROOT / "src/bluff_agent/schemas/VENDOR.json").read_text())
-    root_vendor = json.loads((ROOT / "src/bluff_agent/VENDOR.json").read_text())
-    assert root_vendor["protocol_sha256"] == vendor["protocol_sha256"]
-    assert digest(ROOT / "src/bluff_agent/protocol.py") == vendor["protocol_sha256"]
+def verify(folder: Path, protocol_name: str) -> None:
+    vendor = json.loads((folder / "VENDOR.json").read_text(encoding="utf-8"))
+    assert digest(folder / protocol_name) == vendor["protocol_sha256"], str(folder / protocol_name)
+    nested = folder / "schemas/VENDOR.json"
+    if nested.exists():
+        assert json.loads(nested.read_text(encoding="utf-8")) == vendor, str(nested)
     for name, expected in vendor["schema_sha256"].items():
-        assert digest(ROOT / "src/bluff_agent/schemas" / f"{name}.json") == expected, name
-    print("Python contract hashes verified")
+        path = folder / "schemas" / f"{name}.json"
+        assert digest(path) == expected, str(path)
+
+
+def main() -> None:
+    verify(ROOT / "src/bluff_agent", "protocol.py")
+    verify(ROOT / "templates/typescript/src", "protocol.ts")
+    print("Python and TypeScript contract hashes verified")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,96 @@
+# Participant Docker submission contract — runtime 2
+
+The submission is one **Linux/amd64 Docker image**, identified by an immutable
+`registry/repository@sha256:<64 lowercase hexadecimal digits>` reference.
+The organizer pulls images before evaluation; runtime launches never pull.
+Image tags alone are rejected. No registration service is included in this SDK.
+
+## Mandatory image layout and behavior
+
+- Use the SDK `run_agent(select_action, on_initialize=...)` lifecycle or an
+  equivalent implementation in another language. Keep an exec-form ENTRYPOINT
+  such as `["python", "src/agent.py"]`; do not use a shell entrypoint.
+- Declare `USER 10000:10000`. All code, dependencies, and weights must be readable
+  by this UID. Bundle everything at build time. Runtime networking is disabled.
+- Read UTF-8 newline JSON from stdin; write exactly one UTF-8 JSON reply followed
+  by newline per request, flushing immediately. No banners/debugging on stdout.
+  Write logs to stderr. Do not emit unsolicited replies.
+- Handle initialize/ready, act/action, and game_over/done. Echo request IDs.
+  Initialize ML weights once at startup; retain in-memory model state for the
+  game. The optional JSON checkpoint restores strategy state after a restart;
+  the process/model itself is not serialized. Every game starts fresh.
+- The root filesystem is read-only. Use /tmp for temporary files/cache; HOME and
+  XDG_CACHE_HOME point there. /tmp is a bounded noexec tmpfs. No ports, host
+  mounts, Docker socket, privileged mode, or elevated capabilities are supplied.
+- Observe config.players (4–8), config.decks (1–8), config.position_points, and
+  config.max_turns in initialize. Act observations contain the same game_config.
+  Distinct deck copies may share rank/suit; select current card_ref values only.
+  At most four cards can be placed, regardless of deck/player count.
+- Never infer honesty from an accepted claim. A rank has `4 * decks` physical
+  copies; the old single-deck `4 - held` impossibility test is insufficient.
+
+## Required image labels
+
+| Label | CPU template value | Meaning |
+|---|---|---|
+| org.triad-bluff.protocol | 1.0 | SDK wire protocol |
+| org.triad-bluff.runtime | 2 | Configurable event runtime contract |
+| org.triad-bluff.cpu | 1 | Requested CPU cores, positive finite number |
+| org.triad-bluff.ram-bytes | 4294967296 | RAM request |
+| org.triad-bluff.scratch-bytes | 1073741824 | /tmp capacity request |
+| org.triad-bluff.gpu | false | Exactly true or false |
+| org.triad-bluff.gpu-bytes | 0 | Required GPU capacity, zero for CPU agents |
+
+The event may lower or raise per-agent policy limits; requirements exceeding
+that policy are rejected. GPU agents require gpu=true and positive gpu-bytes.
+The organizer reserves one exclusive configured GPU or MIG device per GPU
+agent and verifies the declared requirement fits that assigned device.
+This is exclusive device admission, **not a software VRAM quota**. An agent can
+use the assigned physical device's available VRAM; devices are never shared by
+active GPU agents. CUDA device 0 inside the container corresponds to the assigned
+device. The host requires NVIDIA container support and compatible drivers.
+
+## Templates and build commands
+
+Use Dockerfile.cpu (also the default Dockerfile) for algorithmic or CPU ML
+agents. Use Dockerfile.gpu for GPU agents, with pinned ML dependencies in
+requirements.txt and real weights in models/. Pin base image digests and all
+dependency versions for reproducible builds. Templates do not provide weights.
+
+```sh
+docker build --platform linux/amd64 -f Dockerfile.cpu -t YOUR_REGISTRY/YOUR_TEAM:submission .
+docker push YOUR_REGISTRY/YOUR_TEAM:submission
+docker image inspect YOUR_REGISTRY/YOUR_TEAM:submission --format '{{json .RepoDigests}}'
+```
+
+Submit the resulting repository@sha256 reference. submission.json remains
+useful source documentation; runtime allocation reads the image labels and
+ENTRYPOINT, not a participant-provided host command.
+
+## Preflight on organizer tooling
+
+After pulling the digest, from the workspace root:
+
+```powershell
+$env:PYTHONPATH="Bluff/src"
+python -m triad_bluff.image_check YOUR_REGISTRY/YOUR_TEAM@sha256:FULL_DIGEST --players 4 --decks 1
+```
+
+For GPU preflight additionally supply `--gpu-device GPU-UUID --gpu-memory BYTES`
+for a verified exclusive host device. This launches the exact image with event
+restrictions and validates initialize, legal placement, legal challenge, and done.
+Preflight is not a resource peak benchmark; organizers must rehearse real matches.
+
+Default event policy: 60s startup, 5s per act request including writing the input,
+600s match budget, 2 restarts after the initial attempt, 4 MiB protocol line,
+1 MiB JSON checkpoint, 64 MiB stdout per process attempt, and 10 MiB retained
+stderr. The response queue holds at most two lines. These are published event
+policy values, not permission to flood output. Runtime deadlines/output budget
+can be configured by the organizer.
+
+An agent fault uses a truthful one-card placement or accept fallback. After the
+restart budget is exhausted, that seat uses fallback for the rest of the game.
+At the match deadline all seats use fallback to finish the engine outcome.
+The accepted scoring outcome is the normal placement/turn-cap result. Faults
+remain organizer diagnostics and are not shown to opponents. Infrastructure
+failures abort the attempt without accepting a score; an operator may resume.

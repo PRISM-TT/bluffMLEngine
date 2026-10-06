@@ -1,1 +1,18 @@
-{"game":"triad-bluff-v1","protocol_version":"1.0","source":"Bluff/src/triad_bluff/protocol.py","source_revision":"local-authoritative-v1","protocol_sha256":"sha256:1ca01399f5b23882fb83b1504d3c5011aa4d1023cc7bce54dd2ef1e4257b6b84","schema_sha256":{"act":"sha256:1d0df36a034ba97cd8bf67e89db9b90fa3400e23d71bfd0c96cdece9f9bb9147","action":"sha256:daec6297da3f8212ac2a96c90ee445b77f27f8faccc80463e5d2925b1e558ea6","card":"sha256:cf10a2f3885532c5ad842971e4dd2279151943cb4d824e22bdca414a4d1f9671","done":"sha256:39c676fc8e1d89971664304d52b28c38f7e4a2a647138444c579199dd19ac206","game_over":"sha256:b4291ac27cfdac3a0ba22c96ee0a4ac44a6bdb3f54e3b0d16ac1beaaaba1678e","initialize":"sha256:c317ac87e0cf93a3de099e6b0763f019560017128de3e948fb9bd8e16d6c6445","observation":"sha256:0e0796cff9564df8b074da55659681e8123f22dcae1443454a41cae67ac1e9e0","outcome":"sha256:2df33e8bd1ed19d5fd481570d7cefbdca73e8e288c574fb3a0984c51724de834","player_action":"sha256:ca75cb4cfe86f1517190918178a4a7a710752ffd78d6838f24ffbbd6a6aee92a","ready":"sha256:41f7037fd0f8944b35622224ee26fa2ef9afd919a52c3a94b8f5bc7d5b6c0f20"}}
+{
+  "source_revision": "event-runtime-v2",
+  "source": "Bluff/src/triad_bluff",
+  "game": "triad-bluff-v1",
+  "protocol_sha256": "sha256:8f481ea6a45dbbd654d258aee1808f6f6e404f9f7dc24a3c3412a51a67508409",
+  "schema_sha256": {
+    "act": "sha256:fcf44066cf661dd9a19d6a7d49aa8fa83e762ac6490ecc1b6257a1a51fe63f97",
+    "action": "sha256:0d4cc05cc2009cc8821aac1c94e7be988170d830f66f1700aa3dd06f13a5daf8",
+    "card": "sha256:c2f4790636eee58093024ea894ac30cdf24a7aa8be2e1028891227e88bd2d928",
+    "done": "sha256:ae753868a3344b03e4d591280cc25f104db2cb1281a0caf310dc5ec84a6ff7c0",
+    "game_over": "sha256:8808979367539ad35810c4231a58d060cb50f1cd2434cfcfbad35458584939a5",
+    "initialize": "sha256:160d463b6698ef52425056a08e5fde9709465c836283b77a387ac723ee54a303",
+    "observation": "sha256:f7f4222e66b31b846182362bd2ffacf908cba87bcb22a852f75aa55339cfa0e0",
+    "outcome": "sha256:9afe2b03363e210f0e0ec57739fd8439000e5c2255ec455b2ebfcd32d056f601",
+    "player_action": "sha256:844f327b957c238ddeaa3169a9d1ecabcfc97c912a5fe535ee3efb0e2aecab09",
+    "ready": "sha256:62cd4feada640f41c44f88724180d65b0f1df06025562898e11351afe6e7c84a"
+  }
+}
