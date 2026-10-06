@@ -15,3 +15,9 @@ The hook is `select_action(observation, agent_state) -> (action, checkpoint)`.
 Use `place([...], rank)`, `challenge()`, and `accept()`. A placement's card count
 comes from the selected references. Checkpoints are optional JSON values capped
 at 1 MiB. See `docs/protocol.md`, `docs/quickstart.md`, and `docs/submission.md`.
+
+For the event, submit a Linux/amd64 image by immutable repository@sha256 digest.
+Use [the Docker submission contract](docs/docker-submission.md), Dockerfile.cpu
+or Dockerfile.gpu, required resource labels, and USER 10000:10000. Read players,
+decks, and position rewards from initialize.config or observation.game_config.
+The organizer executes images offline against other submitted teams.

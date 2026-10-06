@@ -33,7 +33,7 @@ def select_action(observation: dict[str, Any], agent_state: Any = None) -> tuple
     if observation["phase"] == "CHALLENGE":
         claim = observation.get("pending_claim") or {}
         held = sum(card["rank"] == claim.get("claimed_rank") for card in observation.get("hand", []))
-        return (challenge() if claim.get("count", 0) > 4 - held else accept()), agent_state
+        return (challenge() if claim.get("count", 0) > 4 * observation.get("game_config", {}).get("decks", 1) - held else accept()), agent_state
     if observation["phase"] == "PLACE":
         return _default_place(observation), agent_state
     return accept(), agent_state
