@@ -1,22 +1,52 @@
-# Local testing
+# Local testing and self-play
 
-Use `tools/check.py` for a dependency-free lifecycle check. Use the evaluator's
-local simulator for full-game self-play. Local subprocesses are trusted
-development only; official evaluation always launches the frozen Docker image.
-Build the image before submission to catch missing files, imports, and runtime
-downloads.
-
-Run `python tools/check_contract.py` to check both Python and TypeScript
-committed contract hashes, and `python -m pytest` for SDK regressions.
-The TypeScript starter declares its Node typings and uses a lockfile:
+The bundled `local_evaluator/` contains the authoritative BLUFF rules,
+filtered observations, simulator, simple opponents and protocol runner. Python
+3.11+ is sufficient; no evaluator checkout, server or third-party package is needed.
+Run these commands from this repository's root:
 
 ```sh
-cd templates/typescript
-npm ci
-npm test
+python3 tools/local_match.py --games 3
+python3 tools/local_match.py --baseline-only --games 10
+python3 tools/local_match.py --candidate /path/to/submission --games 3
+python3 tools/local_match.py --games 3 --report reports/local.json
+python3 tools/local_match.py --players 8 --decks 8 --games 3
 ```
 
-The tests cover finite JSON checkpoints and the eight-player/eight-deck
-lifecycle. Docker builds use `npm ci` and compile within the image, then
-remove build-only dependencies. The organizer's `evaluation/verify_cpu.py`
-can verify this starter alongside the benchmark and other participants.
+Default matches launch an independent instance of the candidate in every seat;
+this is full-game self-play through the submission protocol. `--baseline-only`
+runs heuristic opponents in process for fast simulation. `--cmd` overrides the
+candidate manifest's entrypoint, including other languages. Relative files and
+weights resolve from the candidate directory. `--seed`, `--max-turns` and
+`--timeout` control the run. Any fault or fallback returns exit status 2; status
+0 means the protocol run passed, including games ending at the turn cap. This
+checks correctness, not competitive strength. Local subprocesses are trusted
+code and do not enforce Docker, RAM, CPU, GPU or production network restrictions.
+Validate your container separately before submission.
+
+For training, expose the bundled package from the repository root:
+
+```sh
+export PYTHONPATH="$PWD/local_evaluator/src"
+```
+
+Use `triad_bluff.simulator.run_game` with agents implementing
+`act(observation) -> action_dict` and a matching `GameConfig`.
+The simulator uses the same transition and observation code as evaluation.
+Use only the filtered observation in your policy; full simulator state is for
+local training/debugging. Submitted agents must run without `local_evaluator`.
+The directory is outside `src/` and is not copied by the submission Dockerfile.
+
+`local_evaluator/VENDOR.json` pins the upstream revision and source/bundle hashes.
+Organizers can refresh and verify the allowlisted snapshot with:
+
+```sh
+python3 tools/vendor_local_evaluator.py /path/to/Bluff
+python3 tools/vendor_local_evaluator.py /path/to/Bluff --check
+python3 -m unittest discover -s tests -p test_local_evaluator.py
+```
+
+Refresh both the SDK and its derived benchmark repo from the same clean upstream
+revision. Do not hand-edit bundled rules. The snapshot excludes organizer portal,
+submission storage, scheduling and deployment modules. Shared transport retains
+its upstream cleanup behavior; the local tool uses subprocesses only.

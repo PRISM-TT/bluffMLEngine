@@ -21,3 +21,9 @@ Use [the Docker submission contract](docs/docker-submission.md), Dockerfile.cpu
 or Dockerfile.gpu, required resource labels, and USER 10000:10000. Read players,
 decks, and position rewards from initialize.config or observation.game_config.
 The organizer executes images offline against other submitted teams.
+
+## Bundled local evaluator
+
+Run `python3 tools/local_match.py --games 3` for protocol self-play without
+a separate evaluator checkout. See [local testing](docs/local-testing.md) for
+baselines, training, validation and snapshot provenance.
