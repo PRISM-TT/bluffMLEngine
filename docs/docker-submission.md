@@ -43,12 +43,52 @@ Image tags alone are rejected. No registration service is included in this SDK.
 
 The event may lower or raise per-agent policy limits; requirements exceeding
 that policy are rejected. GPU agents require gpu=true and positive gpu-bytes.
-The organizer reserves one exclusive configured GPU or MIG device per GPU
-agent and verifies the declared requirement fits that assigned device.
-This is exclusive device admission, **not a software VRAM quota**. An agent can
-use the assigned physical device's available VRAM; devices are never shared by
-active GPU agents. CUDA device 0 inside the container corresponds to the assigned
+CUDA device 0 inside the container corresponds to the assigned GPU or MIG
 device. The host requires NVIDIA container support and compatible drivers.
+
+The organizer defaults to exclusive allocation and can opt into shared allocation.
+In shared mode, multiple agents can receive the same device. Admission accounts
+for each image's declared GPU bytes, a per-device agent limit, and VRAM headroom.
+Ask organizers for the event policy and profile your image before declaring its
+requirements. Declared reservations do not provide hardware memory or fault
+isolation, a guaranteed compute share, or a hard quota on arbitrary CUDA code.
+
+### Respecting the GPU budget
+
+The runtime passes `BLUFF_GPU_MEMORY_BYTES` to GPU agents in either mode. It
+matches the image's `org.triad-bluff.gpu-bytes` label. GPU agents should respect
+this budget using their framework's allocator controls before loading weights.
+Profile peak model, inference, CUDA context, and library memory together;
+framework allocator limits do not cover every CUDA allocation.
+
+Python GPU agents can use the SDK helper with their pinned PyTorch installation:
+
+```python
+import torch
+
+from bluff_agent.adapter import run_agent
+from bluff_agent.gpu import configure_pytorch_gpu_memory
+from strategy import select_action
+
+
+def on_initialize(message):
+    configure_pytorch_gpu_memory(torch)
+    # Load your model onto cuda:0 here and keep it in process memory.
+    # Return only JSON strategy state; checkpoints cannot hold a model.
+    return None
+
+
+if __name__ == "__main__":
+    run_agent(select_action, on_initialize=on_initialize)
+```
+
+The helper sets [PyTorch's caching-allocator limit](https://docs.pytorch.org/docs/stable/generated/torch.cuda.memory.set_per_process_memory_fraction.html).
+It rejects invalid budgets or budgets larger than the visible device. When the
+environment variable is absent during a local run, it leaves the allocator
+unchanged. Importing the helper adds no PyTorch dependency to CPU starters.
+Other frameworks and languages can read the same environment variable and apply
+their own allocator controls. GPU agents must fail startup if their configured
+model cannot fit; they should not silently bypass the declared budget.
 
 ## Templates and build commands
 
@@ -62,6 +102,24 @@ docker build --platform linux/amd64 -f Dockerfile.cpu -t YOUR_REGISTRY/YOUR_TEAM
 docker push YOUR_REGISTRY/YOUR_TEAM:submission
 docker image inspect YOUR_REGISTRY/YOUR_TEAM:submission --format '{{json .RepoDigests}}'
 ```
+
+The GPU template accepts `AGENT_CPU`, `AGENT_RAM_BYTES`,
+`AGENT_SCRATCH_BYTES`, and `AGENT_GPU_BYTES` build arguments. Defaults remain one
+CPU core, 4 GiB RAM, 1 GiB scratch, and 8 GiB GPU memory for existing builds.
+An 8 GiB declaration may exceed a shared event's per-agent policy or available
+reservation capacity. Choose measured values that fit the published event policy.
+For example, after profiling an image that fits 768 MiB RAM and 512 MiB GPU memory:
+
+```sh
+docker build --platform linux/amd64 -f Dockerfile.gpu \
+  --build-arg AGENT_RAM_BYTES=805306368 \
+  --build-arg AGENT_GPU_BYTES=536870912 \
+  -t YOUR_REGISTRY/YOUR_TEAM:submission .
+```
+
+Build arguments set admission labels; they do not implement allocator limits.
+Rebuild and submit the new digest when changing requirements; existing images'
+labels are immutable.
 
 Submit the resulting repository@sha256 reference. submission.json remains
 useful source documentation; runtime allocation reads the image labels and
