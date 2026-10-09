@@ -20,7 +20,11 @@ For the event, submit a Linux/amd64 image by immutable repository@sha256 digest.
 Use [the Docker submission contract](docs/docker-submission.md), Dockerfile.cpu
 or Dockerfile.gpu, required resource labels, and USER 10000:10000. Read players,
 decks, and position rewards from initialize.config or observation.game_config.
-The organizer executes images offline against other submitted teams.
+The organizer executes images offline against other submitted teams. GPU events
+can use exclusive or shared allocation. The GPU template accepts resource build
+arguments; GPU agents should honor `BLUFF_GPU_MEMORY_BYTES` before loading weights.
+The optional `bluff_agent.gpu` helper supports PyTorch allocator configuration;
+see [GPU budget guidance](docs/docker-submission.md#respecting-the-gpu-budget).
 
 ## Bundled local evaluator
 
