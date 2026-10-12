@@ -26,6 +26,10 @@ arguments; GPU agents should honor `BLUFF_GPU_MEMORY_BYTES` before loading weigh
 The optional `bluff_agent.gpu` helper supports PyTorch allocator configuration;
 see [GPU budget guidance](docs/docker-submission.md#respecting-the-gpu-budget).
 
+This local SDK clone also contains the competitive, heuristic, random, and CUDA
+fixture participants under [`agents/`](agents/), along with their verification
+tools in `tools/`.
+
 ## Bundled local evaluator
 
 Run `python3 tools/local_match.py --games 3` for protocol self-play without
